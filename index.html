@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Терминал самообслуживания</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      background: #020617;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      min-height: 60px;
+    }
+    .logo { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.5px; color: var(--accent); }
+    .exit-btn {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .panel {
+      background: var(--card);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+      border: 1px solid #334155;
+    }
+    h2 { text-align: center; margin-bottom: 16px; font-size: 1.3rem; }
+    .sub { text-align: center; color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #022c22; }
+    .btn-primary:active { transform: scale(0.98); background: var(--accent-hover); }
+    .btn-secondary { background: #334155; color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    .display {
+      background: #020617;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      min-height: 54px;
+    }
+    .error { color: #f87171; text-align: center; font-weight: 600; min-height: 22px; margin-bottom: 10px; font-size: 0.9rem; }
+
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .key {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 16px 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .key:active { background: #475569; }
+    .key-ok { background: var(--accent); color: #022c22; }
+    .key-del { background: #7f1d1d; }
+
+    .account-box {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .acc-card { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; letter-spacing: 1px; }
+    .acc-bal { font-size: 2rem; font-weight: 800; color: var(--accent); }
+
+    .receipt-box {
+      background: #fff;
+      color: #000;
+      font-family: "Courier New", Courier, monospace;
+      padding: 16px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      border-top: 4px dashed #000;
+      border-bottom: 4px dashed #000;
+    }
+    .receipt-box hr { border: none; border-top: 1px dashed #000; margin: 8px 0; }
+    .r-center { text-align: center; font-weight: bold; }
+    .r-row { display: flex; justify-content: space-between; }
+
+    .history-item {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hidden { display: none !important; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 58mm;
+        margin: 0;
+        padding: 2mm;
+        background: #fff;
+        color: #000;
+        border: none;
+        font-size: 11px;
+      }
+      @page { margin: 0; size: 58mm auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BANK TERMINAL</div>
+  <button id="btn-exit" class="exit-btn hidden" onclick="logout()">Завершить работу</button>
+</header>
+
+<main>
+  <div id="screen-home" class="panel">
+    <h2>Терминал самообслуживания</h2>
+    <p class="sub">Выберите операцию для продолжения</p>
+    <button class="btn btn-primary" onclick="startAuth('topup')">Пополнить карту</button>
+    <button class="btn btn-secondary" onclick="startAuth('cabinet')">Личный кабинет / Чеки</button>
+  </div>
+
+  <div id="screen-card" class="panel hidden">
+    <h2>Введите номер карты</h2>
+    <div id="card-display" class="display">____ ____ ____ ____</div>
+    <div id="card-error" class="error"></div>
+    <div class="keypad" id="pad-card"></div>
+    <button class="btn btn-secondary" style="margin-top:12px" onclick="logout()">Отмена</button>
+  </div>
+
+  <div id="screen-pin" class="panel hidden">
+    <h2>Введите ПИН-код</h2>
+    <div id="pin-display" class="display">____</div>
+    <div id="pin-error" class="error"></div>
+    <div class="keypad" id="pad-pin"></div>
+    <button class="btn btn-secondary" style="margin-top:12px" onclick="logout()">Отмена</button>
+  </div>
+
+  <div id="screen-amount" class="panel hidden">
+    <div class="account-box">
+      <div class="acc-card" id="acc-card-label"></div>
+      <div class="acc-bal" id="acc-bal-label"></div>
+    </div>
+    <h2>Сумма пополнения</h2>
+    <div id="amount-display" class="display">0 ₴</div>
+    <div id="amount-error" class="error"></div>
+    <div class="keypad" id="pad-amount"></div>
+  </div>
+
+  <div id="screen-receipt" class="panel hidden">
+    <h2>Чек сформирован</h2>
+    <p class="sub">Для завершения операции распечатайте чек</p>
+    <div id="receipt-container"></div>
+    <button class="btn btn-primary" onclick="confirmPrintAndExit()">ПЕЧАТЬ ЧЕКА</button>
+  </div>
+
+  <div id="screen-cabinet" class="panel hidden">
+    <div class="account-box">
+      <div class="acc-card" id="cab-card-label"></div>
+      <div class="acc-bal" id="cab-bal-label"></div>
+    </div>
+    <h2>История чеков</h2>
+    <p class="sub" id="idle-timer-label">Автовыход через 10 сек. бездействия</p>
+    <div id="history-list" style="max-height: 260px; overflow-y: auto; margin-bottom: 12px;"></div>
+    <div id="cabinet-preview" class="hidden">
+      <div id="cabinet-receipt-view"></div>
+      <button class="btn btn-primary" onclick="printCabinetReceipt()">Печать повторно</button>
+      <button class="btn btn-secondary" onclick="closeCabinetReceipt()">Назад к списку</button>
+    </div>
+  </div>
+</main>
+
+<div id="print-area"></div>
+
+<script>
+  const VALID_CARD = "4149499100001234";
+  const VALID_PIN = "2560";
+  const CURRENCY = "₴";
+
+  let mode = "topup";
+  let inputCard = "";
+  let inputPin = "";
+  let inputAmount = "";
+  let idleCountdown = null;
+  let currentReceiptHTML = "";
+
+  function getBalance() {
+    const b = localStorage.getItem("term_balance");
+    return b !== null ? parseFloat(b) : 0;
+  }
+  function setBalance(val) {
+    localStorage.setItem("term_balance", val.toFixed(2));
+  }
+  function getReceipts() {
+    try { return JSON.parse(localStorage.getItem("term_receipts") || "[]"); }
+    catch { return []; }
+  }
+  function saveReceipt(rec) {
+    const list = getReceipts();
+    list.unshift(rec);
+    localStorage.setItem("term_receipts", JSON.stringify(list));
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll("main > .panel").forEach(p => p.classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+    const exitBtn = document.getElementById("btn-exit");
+    if (id === "screen-home") exitBtn.classList.add("hidden");
+    else exitBtn.classList.remove("hidden");
+  }
+
+  function logout() {
+    clearTimers();
+    inputCard = "";
+    inputPin = "";
+    inputAmount = "";
+    document.getElementById("card-error").textContent = "";
+    document.getElementById("pin-error").textContent = "";
+    document.getElementById("amount-error").textContent = "";
+    showScreen("screen-home");
+  }
+
+  function buildKeypad(containerId, onDigit, onDel, onOk) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = "";
+    [1,2,3,4,5,6,7,8,9,"C",0,"OK"].forEach(k => {
+      const btn = document.createElement("button");
+      btn.className = "key" + (k === "OK" ? " key-ok" : k === "C" ? " key-del" : "");
+      btn.textContent = k === "C" ? "⌫" : k;
+      btn.onclick = () => {
+        resetIdleTimer();
+        if (typeof k === "number") onDigit(String(k));
+        else if (k === "C") onDel();
+        else onOk();
+      };
+      el.appendChild(btn);
+    });
+  }
+
+  function startAuth(selectedMode) {
+    mode = selectedMode;
+    inputCard = "";
+    updateCardDisplay();
+    document.getElementById("card-error").textContent = "";
+    showScreen("screen-card");
+  }
+
+  function updateCardDisplay() {
+    const padded = inputCard.padEnd(16, "_");
+    document.getElementById("card-display").textContent = padded.match(/.{1,4}/g).join(" ");
+  }
+
+  buildKeypad("pad-card",
+    d => { if (inputCard.length < 16) { inputCard += d; updateCardDisplay(); } },
+    () => { inputCard = inputCard.slice(0, -1); updateCardDisplay(); },
+    () => {
+      if (inputCard !== VALID_CARD) {
+        document.getElementById("card-error").textContent = "Неверно";
+        return;
+      }
+      document.getElementById("card-error").textContent = "";
+      checkLockAndOpenPin();
+    }
+  );
+
+  function checkLockAndOpenPin() {
+    inputPin = "";
+    updatePinDisplay();
+    document.getElementById("pin-error").textContent = "";
+    showScreen("screen-pin");
+    updateLockState();
+  }
+
+  function updateLockState() {
+    const lockUntil = parseInt(localStorage.getItem("term_lock_until") || "0", 10);
+    const now = Date.now();
+    if (lockUntil > now) {
+      const sec = Math.ceil((lockUntil - now) / 1000);
+      const m = Math.floor(sec / 60);
+      const s = String(sec % 60).padStart(2, "0");
+      document.getElementById("pin-error").textContent = `Блокировка: ${m}:${s}`;
+      setTimeout(updateLockState, 1000);
+      return true;
+    }
+    return false;
+  }
+
+  function updatePinDisplay() {
+    document.getElementById("pin-display").textContent = "*".repeat(inputPin.length).padEnd(4, "_");
+  }
+
+  buildKeypad("pad-pin",
+    d => {
+      if (updateLockState()) return;
+      if (inputPin.length < 4) { inputPin += d; updatePinDisplay(); }
+    },
+    () => {
+      if (updateLockState()) return;
+      inputPin = inputPin.slice(0, -1);
+      updatePinDisplay();
+    },
+    () => {
+      if (updateLockState()) return;
+      if (inputPin !== VALID_PIN) {
+        let fails = parseInt(localStorage.getItem("term_pin_fails") || "0", 10) + 1;
+        if (fails >= 3) {
+          localStorage.setItem("term_lock_until", String(Date.now() + 5 * 60 * 1000));
+          localStorage.setItem("term_pin_fails", "0");
+          updateLockState();
+        } else {
+          localStorage.setItem("term_pin_fails", String(fails));
+          document.getElementById("pin-error").textContent = `Неверный ПИН (попытка ${fails}/3)`;
+        }
+        inputPin = "";
+        updatePinDisplay();
+        return;
+      }
+      localStorage.setItem("term_pin_fails", "0");
+      onAuthSuccess();
+    }
+  );
+
+  function onAuthSuccess() {
+    const masked = "**** **** **** " + VALID_CARD.slice(-4);
+    const balStr = getBalance().toFixed(2) + " " + CURRENCY;
+
+    if (mode === "topup") {
+      document.getElementById("acc-card-label").textContent = "КАРТА: " + masked;
+      document.getElementById("acc-bal-label").textContent = balStr;
+      inputAmount = "";
+      updateAmountDisplay();
+      showScreen("screen-amount");
+    } else {
+      document.getElementById("cab-card-label").textContent = "КАРТА: " + masked;
+      document.getElementById("cab-bal-label").textContent = balStr;
+      openCabinet();
+    }
+  }
+
+  function updateAmountDisplay() {
+    document.getElementById("amount-display").textContent = (inputAmount || "0") + " " + CURRENCY;
+  }
+
+  buildKeypad("pad-amount",
+    d => {
+      if (inputAmount.length < 6) {
+        if (inputAmount === "" && d === "0") return;
+        inputAmount += d;
+        updateAmountDisplay();
+      }
+    },
+    () => { inputAmount = inputAmount.slice(0, -1); updateAmountDisplay(); },
+    () => {
+      const sum = parseFloat(inputAmount);
+      if (!sum || sum <= 0) {
+        document.getElementById("amount-error").textContent = "Введите сумму больше 0";
+        return;
+      }
+      processTopup(sum);
+    }
+  );
+
+  function formatReceiptHTML(rec) {
+    return `
+      <div class="receipt-box">
+        <div class="r-center">БАНКОВСКИЙ ТЕРМИНАЛ</div>
+        <div class="r-center">ЧЕК ПОПОЛНЕНИЯ СЧЕТА</div>
+        <hr>
+        <div class="r-row"><span>ЧЕК №:</span><span>${rec.id}</span></div>
+        <div class="r-row"><span>ДАТА:</span><span>${rec.date}</span></div>
+        <div class="r-row"><span>КАРТА:</span><span>**** ${VALID_CARD.slice(-4)}</span></div>
+        <hr>
+        <div class="r-row"><span>СУММА:</span><span>+${rec.amount.toFixed(2)} ${CURRENCY}</span></div>
+        <div class="r-row"><span>БАЛАНС:</span><span>${rec.balanceAfter.toFixed(2)} ${CURRENCY}</span></div>
+        <hr>
+        <div class="r-center">ОПЕРАЦИЯ ВЫПОЛНЕНА</div>
+      </div>
+    `;
+  }
+
+  function processTopup(amount) {
+    const newBalance = getBalance() + amount;
+    setBalance(newBalance);
+    const now = new Date();
+    const rec = {
+      id: Math.floor(100000 + Math.random() * 900000),
+      date: now.toLocaleDateString("ru-RU") + " " + now.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}),
+      amount: amount,
+      balanceAfter: newBalance
+    };
+    saveReceipt(rec);
+    currentReceiptHTML = formatReceiptHTML(rec);
+    document.getElementById("receipt-container").innerHTML = currentReceiptHTML;
+    showScreen("screen-receipt");
+  }
+
+  function confirmPrintAndExit() {
+    document.getElementById("print-area").innerHTML = currentReceiptHTML;
+    window.print();
+    setTimeout(logout, 600);
+  }
+
+  function openCabinet() {
+    closeCabinetReceipt();
+    renderHistory();
+    showScreen("screen-cabinet");
+    startIdleTimer();
+  }
+
+  function renderHistory() {
+    const list = getReceipts();
+    const container = document.getElementById("history-list");
+    if (!list.length) {
+      container.innerHTML = `<p class="sub">Операций пока нет</p>`;
+      return;
+    }
+    container.innerHTML = list.map((r, idx) => `
+      <div class="history-item">
+        <div>
+          <div style="font-weight:700">+${r.amount.toFixed(2)} ${CURRENCY}</div>
+          <div style="font-size:0.8rem;color:#94a3b8">${r.date} • Чек №${r.id}</div>
+        </div>
+        <button class="btn btn-secondary" style="width:auto;padding:8px 12px;margin:0;font-size:0.85rem" onclick="viewReceipt(${idx})">Чек</button>
+      </div>
+    `).join("");
+  }
+
+  function viewReceipt(idx) {
+    resetIdleTimer();
+    const rec = getReceipts()[idx];
+    currentReceiptHTML = formatReceiptHTML(rec);
+    document.getElementById("cabinet-receipt-view").innerHTML = currentReceiptHTML;
+    document.getElementById("history-list").classList.add("hidden");
+    document.getElementById("cabinet-preview").classList.remove("hidden");
+  }
+
+  function closeCabinetReceipt() {
+    resetIdleTimer();
+    document.getElementById("cabinet-preview").classList.add("hidden");
+    document.getElementById("history-list").classList.remove("hidden");
+  }
+
+  function printCabinetReceipt() {
+    resetIdleTimer();
+    document.getElementById("print-area").innerHTML = currentReceiptHTML;
+    window.print();
+  }
+
+  function startIdleTimer() {
+    clearTimers();
+    let left = 10;
+    const label = document.getElementById("idle-timer-label");
+    label.textContent = `Автовыход через ${left} сек. бездействия`;
+    idleCountdown = setInterval(() => {
+      left--;
+      if (left <= 0) logout();
+      else label.textContent = `Автовыход через ${left} сек. бездействия`;
+    }, 1000);
+  }
+
+  function resetIdleTimer() {
+    if (!document.getElementById("screen-cabinet").classList.contains("hidden")) {
+      startIdleTimer();
+    }
+  }
+
+  function clearTimers() {
+    clearInterval(idleCountdown);
+  }
+
+  document.addEventListener("touchstart", resetIdleTimer);
+  document.addEventListener("click", resetIdleTimer);
+</script>
+</body>
+</html>
